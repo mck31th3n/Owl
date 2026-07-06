@@ -1,0 +1,30 @@
+# Limitations
+
+## Self-scan posture is a design intent, not an enforced guarantee
+
+Self-scan-only is the intended product posture and default UI flow. Because this is open-source software, the project cannot technically prevent a forked or modified version from being pointed at repositories outside the user's ownership or permission. The Owl Review Cycle is designed and documented for local repositories the user owns or is authorized to inspect.
+
+## This is not a security scanner
+
+The Owl and its optional review feature may flag risky patterns, missing safeguards, or public-readiness concerns, but neither is a replacement for professional security testing or vulnerability scanning.
+
+## Scope of the tamper-evident audit chain
+
+The hash chain detects post-hoc mutation of a stored event - changing any past event breaks the hash link, and `verify()` reports exactly where. It does not defend against an actor with full write access recomputing every hash and producing a new, internally consistent chain from scratch: there is no signing or external anchoring in v0.1. "Tamper-evident" describes accidental or partial mutation, not a cryptographic guarantee against a fully compromised machine.
+
+## This is not production software
+
+Pre-alpha, single-operator, local-only. No multi-user roles, no production auth model, no SaaS deployment path in v1. State is in-memory only and resets whenever the API process restarts.
+
+## Open CORS on the local API
+
+The local demo API allows open CORS (`allow_origins=["*"]`) so the static dashboard can call it directly from `file://` or a local static server. This is acceptable for local pre-alpha demo use only and is not a production security model.
+
+## Non-goals
+
+- Not a multi-agent orchestration platform
+- Not a cloud platform or multi-tenant SaaS
+- Not a version control replacement
+- Not a sandboxed OS
+- Not autonomous AI agent software
+- Not connected to any private system or ecosystem

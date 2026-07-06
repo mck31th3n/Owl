@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Owl</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  .viz-root {
+    --surface-1:      #fcfcfb;
+    --page:           #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --border:         rgba(11,11,11,0.10);
+    --good:     #0ca30c;
+    --warning:  #fab219;
+    --serious:  #ec835a;
+    --critical: #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      --surface-1:      #1a1a19;
+      --page:           #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --border:         rgba(255,255,255,0.10);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .viz-root { padding: 24px; max-width: 1100px; margin: 0 auto; }
+
+  header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  h1 { font-size: 20px; margin: 0; }
+  .tagline { color: var(--text-secondary); font-size: 13px; margin: 4px 0 20px; }
+
+  .config { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .config input { font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); width: 220px; }
+  button { font: inherit; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--gridline); }
+  button:disabled { opacity: 0.4; cursor: default; }
+
+  .layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+
+  section { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  section h2 { font-size: 14px; margin: 0 0 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .banner { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; border: 1px solid var(--border); }
+  .banner.valid { color: var(--good); }
+  .banner.invalid { color: var(--critical); }
+
+  .card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .card-title { font-weight: 600; font-size: 14px; }
+  .card-target { font-family: ui-monospace, monospace; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .card-reason { font-size: 12px; color: var(--text-secondary); margin: 8px 0; }
+  .card-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--border); }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .badge.low      { color: var(--good);     } .badge.low .dot      { background: var(--good); }
+  .badge.medium   { color: var(--warning);  } .badge.medium .dot   { background: var(--warning); }
+  .badge.high     { color: var(--serious);  } .badge.high .dot     { background: var(--serious); }
+  .badge.blocked  { color: var(--critical); } .badge.blocked .dot  { background: var(--critical); }
+
+  .decision-badge { font-size: 11px; color: var(--text-muted); }
+
+  .audit-row { font-size: 12px; padding: 8px 0; border-bottom: 1px solid var(--gridline); }
+  .audit-row:last-child { border-bottom: none; }
+  .audit-row .line1 { display: flex; justify-content: space-between; color: var(--text-primary); }
+  .audit-row .line2 { color: var(--text-muted); font-family: ui-monospace, monospace; font-size: 11px; margin-top: 2px; }
+
+  .empty { color: var(--text-muted); font-size: 13px; }
+  .error { color: var(--critical); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <h1>The Owl</h1>
+  </header>
+  <p class="tagline">A local-first AI action governance dashboard. Proposals require human approval before anything executes.</p>
+
+  <div class="config">
+    <label for="apiBase" style="font-size:13px;color:var(--text-secondary)">API base:</label>
+    <input id="apiBase" value="http://localhost:8000">
+    <button id="refreshBtn">Refresh</button>
+    <span id="statusMsg" class="empty"></span>
+  </div>
+
+  <div class="layout">
+    <section>
+      <h2>Proposal Inbox</h2>
+      <div id="proposals"><p class="empty">Loading…</p></div>
+    </section>
+
+    <section>
+      <h2>Audit Trail</h2>
+      <div id="verifyBanner"></div>
+      <div id="audit"><p class="empty">Loading…</p></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const RISK_LABEL = { low: "LOW RISK", medium: "MEDIUM RISK", high: "HIGH RISK", blocked: "BLOCKED" };
+
+function apiBase() {
+  return document.getElementById("apiBase").value.replace(/\/$/, "");
+}
+
+function setStatus(msg, isError) {
+  const el = document.getElementById("statusMsg");
+  el.textContent = msg || "";
+  el.className = isError ? "error" : "empty";
+}
+
+async function fetchJSON(path, options) {
+  const resp = await fetch(apiBase() + path, options);
+  const body = await resp.json().catch(() => null);
+  if (!resp.ok) {
+    const detail = (body && body.detail) || resp.statusText;
+    const err = new Error(detail);
+    err.status = resp.status;
+    throw err;
+  }
+  return body;
+}
+
+function riskBadge(level) {
+  return `<span class="badge ${level}"><span class="dot"></span>${RISK_LABEL[level] || level}</span>`;
+}
+
+function proposalCard(p) {
+  const decided = p.decision !== "pending";
+  const approveDisabled = decided || p.risk_level === "blocked";
+  const otherDisabled = decided;
+  return `
+    <div class="card" data-id="${p.id}">
+      <div class="card-top">
+        <div>
+          <div class="card-title">${p.title}</div>
+          <div class="card-target">${p.target}</div>
+        </div>
+        ${riskBadge(p.risk_level)}
+      </div>
+      <div class="card-reason">${p.risk_reason}</div>
+      ${decided
+        ? `<div class="decision-badge">Decision: <strong>${p.decision}</strong>${p.decided_by ? " by " + p.decided_by : ""}</div>`
+        : `<div class="card-actions">
+            <button ${approveDisabled ? "disabled" : ""} onclick="decide('${p.id}','approved')">Approve</button>
+            <button ${otherDisabled ? "disabled" : ""} onclick="decide('${p.id}','denied')">Deny</button>
+            <button ${otherDisabled ? "disabled" : ""} onclick="decide('${p.id}','escalated')">Escalate</button>
+          </div>`
+      }
+    </div>`;
+}
+
+function auditRow(e) {
+  return `
+    <div class="audit-row">
+      <div class="line1"><span>${e.decision} · ${e.risk_level} · ${e.reviewer}</span><span>${new Date(e.timestamp).toLocaleTimeString()}</span></div>
+      <div class="line2">${e.event_hash.slice(0, 12)}… <- ${e.previous_hash.slice(0, 12)}…</div>
+    </div>`;
+}
+
+async function loadProposals() {
+  const el = document.getElementById("proposals");
+  try {
+    const proposals = await fetchJSON("/proposals");
+    el.innerHTML = proposals.length
+      ? proposals.map(proposalCard).join("")
+      : `<p class="empty">No proposals.</p>`;
+  } catch (e) {
+    el.innerHTML = `<p class="error">Could not load proposals: ${e.message}</p>`;
+  }
+}
+
+async function loadAudit() {
+  const el = document.getElementById("audit");
+  const banner = document.getElementById("verifyBanner");
+  try {
+    const [events, verify] = await Promise.all([
+      fetchJSON("/audit"),
+      fetchJSON("/audit/verify"),
+    ]);
+    banner.innerHTML = verify.valid
+      ? `<div class="banner valid">✓ Audit chain valid — ${events.length} event(s)</div>`
+      : `<div class="banner invalid">✗ Audit chain tampered at event #${verify.break_index}</div>`;
+    el.innerHTML = events.length
+      ? events.slice().reverse().map(auditRow).join("")
+      : `<p class="empty">No audit events yet.</p>`;
+  } catch (e) {
+    banner.innerHTML = "";
+    el.innerHTML = `<p class="error">Could not load audit trail: ${e.message}</p>`;
+  }
+}
+
+async function refreshAll() {
+  setStatus("Loading…");
+  await Promise.all([loadProposals(), loadAudit()]);
+  setStatus("");
+}
+
+async function decide(id, decision) {
+  setStatus("Submitting…");
+  try {
+    await fetchJSON(`/proposals/${id}/decision`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ decision, reviewer: "web-ui" }),
+    });
+    await refreshAll();
+  } catch (e) {
+    setStatus(e.status === 409 ? e.message : `Error: ${e.message}`, true);
+  }
+}
+
+document.getElementById("refreshBtn").addEventListener("click", refreshAll);
+refreshAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[project]
+name = "owl-core"
+version = "0.1.0"
+description = "The Owl - local-first AI action governance core (proposal, risk, audit)"
+requires-python = ">=3.10"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project.optional-dependencies]
+api = ["fastapi>=0.110", "uvicorn>=0.29"]
+dev = ["pytest>=7.4", "httpx>=0.27"]
+
+[tool.setuptools.packages.find]
+include = ["owl_core*", "apps*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
