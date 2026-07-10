@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -20,7 +20,7 @@ class AuditEvent:
     decision: str
     risk_level: str
     reviewer: str
-    id: str = field(default_factory=lambda: f"evt_{uuid4().hex[:8]}")
+    id: str = field(default_factory=lambda: f"evt_{uuid4().hex}")
     timestamp: str = field(default_factory=_now)
     previous_hash: str = ""
     event_hash: str = ""
@@ -57,7 +57,11 @@ class AuditChain:
 
     @property
     def events(self) -> list[AuditEvent]:
-        return list(self._events)
+        # Independent copies, not shared references - callers must not be
+        # able to mutate sealed events through this accessor. All fields on
+        # AuditEvent are immutable primitives, so a shallow per-event copy
+        # is sufficient.
+        return [replace(e) for e in self._events]
 
     def verify(self) -> tuple[bool, int | None]:
         """Returns (is_valid, index_of_first_break_or_None)."""

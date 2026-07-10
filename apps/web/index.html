@@ -89,7 +89,7 @@
   <header>
     <h1>The Owl</h1>
   </header>
-  <p class="tagline">A local-first AI action governance dashboard. Proposals require human approval before anything executes.</p>
+  <p class="tagline">A local-first AI action governance dashboard. Every proposal is risk-classified and requires a human decision — approve, deny, or escalate.</p>
 
   <div class="config">
     <label for="apiBase" style="font-size:13px;color:var(--text-secondary)">API base:</label>
@@ -137,52 +137,123 @@ async function fetchJSON(path, options) {
   return body;
 }
 
+// All proposal/audit content below is built via createElement + textContent
+// rather than innerHTML template strings. Today's data is fixed seed data,
+// but this is the boundary that will receive real input if proposals are
+// ever created dynamically - textContent can't be interpreted as markup,
+// so there is no injection surface here regardless of what a title,
+// target, or reviewer string contains.
+
 function riskBadge(level) {
-  return `<span class="badge ${level}"><span class="dot"></span>${RISK_LABEL[level] || level}</span>`;
+  const span = document.createElement("span");
+  span.className = `badge ${level}`;
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  span.appendChild(dot);
+  span.appendChild(document.createTextNode(RISK_LABEL[level] || level));
+  return span;
+}
+
+function makeDecisionButton(label, decisionValue, proposalId, disabled) {
+  const btn = document.createElement("button");
+  btn.textContent = label;
+  btn.disabled = disabled;
+  btn.addEventListener("click", () => decide(proposalId, decisionValue));
+  return btn;
 }
 
 function proposalCard(p) {
   const decided = p.decision !== "pending";
   const approveDisabled = decided || p.risk_level === "blocked";
   const otherDisabled = decided;
-  return `
-    <div class="card" data-id="${p.id}">
-      <div class="card-top">
-        <div>
-          <div class="card-title">${p.title}</div>
-          <div class="card-target">${p.target}</div>
-        </div>
-        ${riskBadge(p.risk_level)}
-      </div>
-      <div class="card-reason">${p.risk_reason}</div>
-      ${decided
-        ? `<div class="decision-badge">Decision: <strong>${p.decision}</strong>${p.decided_by ? " by " + p.decided_by : ""}</div>`
-        : `<div class="card-actions">
-            <button ${approveDisabled ? "disabled" : ""} onclick="decide('${p.id}','approved')">Approve</button>
-            <button ${otherDisabled ? "disabled" : ""} onclick="decide('${p.id}','denied')">Deny</button>
-            <button ${otherDisabled ? "disabled" : ""} onclick="decide('${p.id}','escalated')">Escalate</button>
-          </div>`
-      }
-    </div>`;
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.dataset.id = p.id;
+
+  const top = document.createElement("div");
+  top.className = "card-top";
+  const info = document.createElement("div");
+  const title = document.createElement("div");
+  title.className = "card-title";
+  title.textContent = p.title;
+  const target = document.createElement("div");
+  target.className = "card-target";
+  target.textContent = p.target;
+  info.appendChild(title);
+  info.appendChild(target);
+  top.appendChild(info);
+  top.appendChild(riskBadge(p.risk_level));
+  card.appendChild(top);
+
+  const reason = document.createElement("div");
+  reason.className = "card-reason";
+  reason.textContent = p.risk_reason;
+  card.appendChild(reason);
+
+  if (decided) {
+    const badge = document.createElement("div");
+    badge.className = "decision-badge";
+    badge.append("Decision: ");
+    const strong = document.createElement("strong");
+    strong.textContent = p.decision;
+    badge.appendChild(strong);
+    if (p.decided_by) badge.append(` by ${p.decided_by}`);
+    card.appendChild(badge);
+  } else {
+    const actions = document.createElement("div");
+    actions.className = "card-actions";
+    actions.appendChild(makeDecisionButton("Approve", "approved", p.id, approveDisabled));
+    actions.appendChild(makeDecisionButton("Deny", "denied", p.id, otherDisabled));
+    actions.appendChild(makeDecisionButton("Escalate", "escalated", p.id, otherDisabled));
+    card.appendChild(actions);
+  }
+
+  return card;
 }
 
 function auditRow(e) {
-  return `
-    <div class="audit-row">
-      <div class="line1"><span>${e.decision} · ${e.risk_level} · ${e.reviewer}</span><span>${new Date(e.timestamp).toLocaleTimeString()}</span></div>
-      <div class="line2">${e.event_hash.slice(0, 12)}… <- ${e.previous_hash.slice(0, 12)}…</div>
-    </div>`;
+  const row = document.createElement("div");
+  row.className = "audit-row";
+
+  const line1 = document.createElement("div");
+  line1.className = "line1";
+  const left = document.createElement("span");
+  left.textContent = `${e.decision} · ${e.risk_level} · ${e.reviewer}`;
+  const right = document.createElement("span");
+  right.textContent = new Date(e.timestamp).toLocaleTimeString();
+  line1.appendChild(left);
+  line1.appendChild(right);
+
+  const line2 = document.createElement("div");
+  line2.className = "line2";
+  line2.textContent = `${e.event_hash.slice(0, 12)}… <- ${e.previous_hash.slice(0, 12)}…`;
+
+  row.appendChild(line1);
+  row.appendChild(line2);
+  return row;
+}
+
+function renderMessage(container, text, className) {
+  container.replaceChildren();
+  const p = document.createElement("p");
+  p.className = className;
+  p.textContent = text;
+  container.appendChild(p);
 }
 
 async function loadProposals() {
   const el = document.getElementById("proposals");
   try {
     const proposals = await fetchJSON("/proposals");
-    el.innerHTML = proposals.length
-      ? proposals.map(proposalCard).join("")
-      : `<p class="empty">No proposals.</p>`;
+    el.replaceChildren();
+    if (proposals.length) {
+      proposals.forEach((p) => el.appendChild(proposalCard(p)));
+    } else {
+      renderMessage(el, "No proposals.", "empty");
+    }
   } catch (e) {
-    el.innerHTML = `<p class="error">Could not load proposals: ${e.message}</p>`;
+    renderMessage(el, `Could not load proposals: ${e.message}`, "error");
   }
 }
 
@@ -194,15 +265,24 @@ async function loadAudit() {
       fetchJSON("/audit"),
       fetchJSON("/audit/verify"),
     ]);
-    banner.innerHTML = verify.valid
-      ? `<div class="banner valid">✓ Audit chain valid — ${events.length} event(s)</div>`
-      : `<div class="banner invalid">✗ Audit chain tampered at event #${verify.break_index}</div>`;
-    el.innerHTML = events.length
-      ? events.slice().reverse().map(auditRow).join("")
-      : `<p class="empty">No audit events yet.</p>`;
+
+    banner.replaceChildren();
+    const bannerDiv = document.createElement("div");
+    bannerDiv.className = verify.valid ? "banner valid" : "banner invalid";
+    bannerDiv.textContent = verify.valid
+      ? `✓ Audit chain valid — ${events.length} event(s)`
+      : `✗ Audit chain tampered at event #${verify.break_index}`;
+    banner.appendChild(bannerDiv);
+
+    el.replaceChildren();
+    if (events.length) {
+      events.slice().reverse().forEach((e) => el.appendChild(auditRow(e)));
+    } else {
+      renderMessage(el, "No audit events yet.", "empty");
+    }
   } catch (e) {
-    banner.innerHTML = "";
-    el.innerHTML = `<p class="error">Could not load audit trail: ${e.message}</p>`;
+    banner.replaceChildren();
+    renderMessage(el, `Could not load audit trail: ${e.message}`, "error");
   }
 }
 

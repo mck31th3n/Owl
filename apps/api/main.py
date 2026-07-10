@@ -14,6 +14,15 @@ from owl_core.service import (
     ProposalNotFound,
 )
 
+# GovernanceCore.decide() can also raise InvalidDecision and
+# UnclassifiedProposal (owl_core/service.py). Both are internal-invariant
+# guards, not reachable through this API today: DecisionRequest's Literal
+# already rejects "pending" with a 422 before decide() is called, and the
+# only proposal source is the always-classified seed data. No handler is
+# registered for them here on purpose - if that ever changes (e.g. a
+# proposal-creation endpoint is added), a handler must be added at the
+# same time, not left to surface as an unhandled 500.
+
 app = FastAPI(
     title="The Owl API",
     version="0.1.0",

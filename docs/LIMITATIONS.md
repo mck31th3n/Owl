@@ -12,6 +12,8 @@ The Owl and its optional review feature may flag risky patterns, missing safegua
 
 The hash chain detects post-hoc mutation of a stored event - changing any past event breaks the hash link, and `verify()` reports exactly where. It does not defend against an actor with full write access recomputing every hash and producing a new, internally consistent chain from scratch: there is no signing or external anchoring in v0.1. "Tamper-evident" describes accidental or partial mutation, not a cryptographic guarantee against a fully compromised machine.
 
+The audit chain detects mutation and broken linkage after events are recorded, but it does not yet authenticate event origin against code running inside the same Python process. `GovernanceCore` currently exposes its `AuditChain` instance to direct callers.
+
 ## This is not production software
 
 Pre-alpha, single-operator, local-only. No multi-user roles, no production auth model, no SaaS deployment path in v1. State is in-memory only and resets whenever the API process restarts.

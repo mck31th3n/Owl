@@ -60,9 +60,11 @@ field at the top points to `http://localhost:8000`, then click Refresh.
    via the API instead, the server itself rejects it with `409` — the block
    is enforced in `GovernanceCore.decide()`, not just implied by a red badge.
    Deny or Escalate are still available for a blocked-risk proposal, since a
-   human may still want to record review, route the item for further
-   inspection, or document why the action was refused. Direct approval is
-   blocked.
+   human may still want to record that review occurred, mark the item for
+   escalated attention, or document why direct approval was refused.
+   Escalation and denial are terminal decisions in this version, the same
+   as approval - each is recorded once and cannot be revisited. Direct
+   approval is blocked.
 5. **The audit-chain proof** — every decision produces a hash-chained event
    (`previous_hash` links to the prior event's `event_hash`). `GET
    /audit/verify` (or the banner in the dashboard) reports whether the chain

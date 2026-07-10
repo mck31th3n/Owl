@@ -39,7 +39,7 @@ class Proposal:
     action_type: ActionType
     title: str
     target: str
-    id: str = field(default_factory=lambda: f"prop_{uuid4().hex[:8]}")
+    id: str = field(default_factory=lambda: f"prop_{uuid4().hex}")
     risk_level: RiskLevel | None = None
     risk_reason: str | None = None
     decision: Decision = Decision.PENDING

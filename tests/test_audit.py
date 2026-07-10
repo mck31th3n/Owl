@@ -39,14 +39,44 @@ def test_verify_detects_tampering():
     for i in range(5):
         chain.append(_event(f"prop_{i}"))
 
-    # Simulate tampering: mutate a field on an already-hashed event.
-    chain.events[2].decision = "denied"
-    tampered_chain = AuditChain()
-    tampered_chain._events = chain.events
+    # Simulate tampering: mutate a field on an already-hashed event via
+    # direct internal-state access. The public `events` accessor is
+    # intentionally immutable (see test_events_property_returns_independent_copies
+    # below), so this reaches into `_events` on purpose to model what a
+    # compromised persistence layer or a bug elsewhere could do.
+    chain._events[2].decision = "denied"
 
-    is_valid, break_index = tampered_chain.verify()
+    is_valid, break_index = chain.verify()
     assert is_valid is False
     assert break_index == 2
+
+
+def test_verify_detects_broken_previous_hash_link():
+    # Distinct from test_verify_detects_tampering: this corrupts the link
+    # field itself rather than the event's own hashed content, exercising
+    # the other branch of verify() (previous_hash mismatch, not
+    # recomputed-hash mismatch).
+    chain = AuditChain()
+    for i in range(5):
+        chain.append(_event(f"prop_{i}"))
+
+    chain._events[3].previous_hash = "f" * 64
+
+    is_valid, break_index = chain.verify()
+    assert is_valid is False
+    assert break_index == 3
+
+
+def test_events_property_returns_independent_copies():
+    chain = AuditChain()
+    chain.append(_event())
+
+    chain.events[0].decision = "tampered"
+
+    assert chain._events[0].decision != "tampered"
+    assert chain.events[0].decision != "tampered"
+    is_valid, _ = chain.verify()
+    assert is_valid is True
 
 
 def test_empty_chain_is_valid():
