@@ -50,10 +50,34 @@ class AuditChain:
         self._events: list[AuditEvent] = []
 
     def append(self, event: AuditEvent) -> AuditEvent:
-        event.previous_hash = self._events[-1].event_hash if self._events else GENESIS_HASH
-        event.event_hash = event.compute_hash()
-        self._events.append(event)
-        return event
+        # Seal an independent copy, not the caller's own object - a
+        # caller mutating the object they passed in (or the one handed
+        # back here) after append() returns must not be able to reach
+        # this chain's internal state through either reference. Same
+        # trust-boundary rule as restore(), the events property, and
+        # GovernanceCore's proposal handling.
+        sealed = replace(event)
+        sealed.previous_hash = self._events[-1].event_hash if self._events else GENESIS_HASH
+        sealed.event_hash = sealed.compute_hash()
+        self._events.append(sealed)
+        return replace(sealed)
+
+    def restore(self, events: list[AuditEvent]) -> None:
+        """Loads events exactly as given, preserving their previous_hash
+        and event_hash as-is - for reloading a persisted chain so that a
+        later verify() call checks the evidence as it was stored, not a
+        freshly recomputed replacement of it. Unlike append(), this never
+        computes a hash; it trusts nothing and asserts nothing about the
+        events it's given. Callers MUST call verify() afterward and
+        reject the chain if it fails - restore() by itself provides no
+        integrity guarantee, it only avoids destroying the ability to
+        check one."""
+        # Independent copies, not the caller's own objects - same
+        # trust-boundary rule already applied to append()'s stored events
+        # and to the events property's return value. A caller mutating
+        # their input list/objects after restore() must not be able to
+        # reach into this chain's internal state through that reference.
+        self._events = [replace(e) for e in events]
 
     @property
     def events(self) -> list[AuditEvent]:

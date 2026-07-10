@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from .audit import AuditChain, AuditEvent
 from .demo_data import seeded_proposals
-from .models import Decision, Proposal, RiskLevel
+from .models import ActionType, Decision, Proposal, RiskLevel
 from .risk import classify
 
 
@@ -66,6 +66,24 @@ class GovernanceCore:
             classified.append(replace(proposal, risk_level=risk_level, risk_reason=risk_reason))
         self._proposals: dict[str, Proposal] = {p.id: p for p in classified}
         self.audit = AuditChain()
+
+    def add_proposal(self, action_type: ActionType, title: str, target: str) -> Proposal:
+        """Classifies and stores a new proposal after construction, using
+        the same authoritative classify() call __init__ uses for seed
+        proposals - a proposal added this way gets no less scrutiny than
+        one present at construction time. Needed because Owl Live-Use
+        creates proposals incrementally as a consumer submits them,
+        rather than all at once up front like the demo seed data."""
+        risk_level, risk_reason = classify(action_type)
+        proposal = Proposal(
+            action_type=action_type,
+            title=title,
+            target=target,
+            risk_level=risk_level,
+            risk_reason=risk_reason,
+        )
+        self._proposals[proposal.id] = proposal
+        return replace(proposal)
 
     def list_proposals(self) -> list[Proposal]:
         # Independent copies - callers must not be able to mutate internal

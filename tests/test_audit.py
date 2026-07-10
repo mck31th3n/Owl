@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from owl_core.audit import GENESIS_HASH, AuditChain, AuditEvent
 
 
@@ -23,6 +25,21 @@ def test_chain_links_sequential_events():
     e1 = chain.append(_event("prop_1"))
     e2 = chain.append(_event("prop_2"))
     assert e2.previous_hash == e1.event_hash
+
+
+def test_append_does_not_alias_the_caller_supplied_event_or_its_return_value():
+    chain = AuditChain()
+    original = _event(decision="approved")
+    returned = chain.append(original)
+
+    # Mutate through both possible references a caller could hold -
+    # neither must be able to reach the chain's internal state.
+    original.decision = "tampered-via-input"
+    returned.decision = "tampered-via-return"
+
+    assert chain.events[0].decision == "approved"
+    is_valid, _ = chain.verify()
+    assert is_valid is True
 
 
 def test_verify_passes_on_untampered_chain():
@@ -84,3 +101,76 @@ def test_empty_chain_is_valid():
     is_valid, break_index = chain.verify()
     assert is_valid is True
     assert break_index is None
+
+
+# --- restore(): reloading a persisted chain must verify stored evidence,
+# not regenerate fresh hashes from whatever content is currently present ---
+
+
+def test_restore_preserves_stored_hashes_and_verifies_clean():
+    original = AuditChain()
+    for i in range(3):
+        original.append(_event(f"prop_{i}"))
+    stored_events = original.events
+
+    reloaded = AuditChain()
+    reloaded.restore(stored_events)
+    is_valid, break_index = reloaded.verify()
+    assert is_valid is True
+    assert break_index is None
+    # restore() must not recompute anything - hashes are identical, not
+    # merely "also valid".
+    assert [e.event_hash for e in reloaded.events] == [e.event_hash for e in stored_events]
+
+
+def test_restore_detects_a_field_tampered_after_persistence():
+    original = AuditChain()
+    for i in range(3):
+        original.append(_event(f"prop_{i}"))
+    stored_events = original.events
+
+    tampered = list(stored_events)
+    tampered[1] = replace(tampered[1], decision="denied")  # event_hash left as originally stored
+
+    reloaded = AuditChain()
+    reloaded.restore(tampered)
+    is_valid, break_index = reloaded.verify()
+    assert is_valid is False
+    assert break_index == 1
+
+
+def test_restore_detects_a_hash_tampered_after_persistence():
+    original = AuditChain()
+    for i in range(3):
+        original.append(_event(f"prop_{i}"))
+    stored_events = original.events
+
+    tampered = list(stored_events)
+    tampered[2] = replace(tampered[2], event_hash="f" * 64)
+
+    reloaded = AuditChain()
+    reloaded.restore(tampered)
+    is_valid, break_index = reloaded.verify()
+    assert is_valid is False
+    assert break_index == 2
+
+
+def test_restore_does_not_alias_the_caller_supplied_event_list():
+    original = AuditChain()
+    for i in range(3):
+        original.append(_event(f"prop_{i}"))
+    events = original.events
+
+    reloaded = AuditChain()
+    reloaded.restore(events)
+
+    # Mutate the caller's own list/objects after restore() - this must
+    # not reach into the chain's internal state, same guarantee already
+    # given for append() and the events property.
+    events[1].decision = "tampered"
+    events.pop()
+
+    assert reloaded.events[1].decision != "tampered"
+    assert len(reloaded.events) == 3
+    is_valid, _ = reloaded.verify()
+    assert is_valid is True

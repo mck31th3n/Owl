@@ -237,3 +237,35 @@ def test_mutating_returned_proposal_does_not_bypass_decide():
     result = core.decide(proposal.id, Decision.DENIED)
     assert result.decision == Decision.DENIED
     assert len(core.audit.events) == 1
+
+
+# --- add_proposal(): post-construction proposal creation for Owl Live-Use ---
+
+
+def test_add_proposal_is_classified_authoritatively():
+    core = GovernanceCore(proposals=[])
+    proposal = core.add_proposal(ActionType.CREDENTIAL_ACCESS, "Access .env", "./.env")
+    expected_level, expected_reason = classify(ActionType.CREDENTIAL_ACCESS)
+    assert proposal.risk_level == expected_level == RiskLevel.BLOCKED
+    assert proposal.risk_reason == expected_reason
+
+
+def test_add_proposal_is_visible_via_list_and_get():
+    core = GovernanceCore(proposals=[])
+    added = core.add_proposal(ActionType.READ_FILE, "Read README", "./README.md")
+    assert core.get_proposal(added.id).title == "Read README"
+    assert added.id in [p.id for p in core.list_proposals()]
+
+
+def test_add_proposal_returns_an_independent_copy():
+    core = GovernanceCore(proposals=[])
+    added = core.add_proposal(ActionType.READ_FILE, "Read README", "./README.md")
+    added.title = "tampered"
+    assert core.get_proposal(added.id).title == "Read README"
+
+
+def test_added_proposal_participates_fully_in_decide_invariants():
+    core = GovernanceCore(proposals=[])
+    added = core.add_proposal(ActionType.CREDENTIAL_ACCESS, "Access .env", "./.env")
+    with pytest.raises(BlockedActionCannotBeApproved):
+        core.decide(added.id, Decision.APPROVED)

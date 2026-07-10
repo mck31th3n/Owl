@@ -49,6 +49,28 @@ After a few decisions - mixed outcomes and a live, hash-chained audit trail:
 Propose -> Risk Scan -> Human Review -> Approve / Deny / Escalate -> Audit Log
 ```
 
+## Live-Use Phase A
+
+A separate, core/CLI-only capability for recording real proposals, decisions, and reported results across process boundaries - no HTTP endpoint, no execution, no auto-approval.
+
+```
+create proposal -> human decision -> consumer reports the result
+```
+
+Owl records what was proposed, what was decided, and what a caller reports actually happened afterward. It does not execute anything and does not verify that a reported result is true - it only records what it's told.
+
+Runtime session records are written outside this repository by default (`~/Library/Application Support/Owl/sessions/` on macOS). They are private runtime data and should not be committed to git.
+
+```bash
+python -m owl_core.live_cli new-session --label "example"
+python -m owl_core.live_cli propose <session_id> write_file "Write a report" "./out.md"
+python -m owl_core.live_cli decide <session_id> <proposal_id> approved --reviewer "you"
+python -m owl_core.live_cli record-result <session_id> <proposal_id> succeeded --summary "wrote it"
+python -m owl_core.live_cli show <session_id>
+```
+
+See `docs/LIMITATIONS.md` for exactly what is and isn't tamper-evident in this mode.
+
 ## What This Is
 
 A proposal-first review layer: no AI-initiated action executes directly. Every state-changing action becomes a proposal, gets classified by risk, and requires a human decision before anything happens. Every decision is recorded in a tamper-evident audit trail.
