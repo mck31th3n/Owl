@@ -17,6 +17,7 @@ from .live import (
     Session,
     SessionNotFound,
     UnsupportedSnapshotVersion,
+    list_sessions,
 )
 from .models import ActionType, Decision
 from .service import (
@@ -68,10 +69,28 @@ def _cmd_record_result(args: argparse.Namespace) -> None:
 def _cmd_show(args: argparse.Namespace) -> None:
     session = LiveSession.resume(args.session_id, sessions_dir=args.sessions_dir)
     print(f"session: {session.session.id}  ({session.session.label or 'no label'})")
-    for p in session.list_proposals():
+    proposals = session.list_proposals()
+    if args.pending_only:
+        proposals = [p for p in proposals if p.decision == Decision.PENDING]
+    for p in proposals:
         print(f"  {p.id}  [{p.risk_level.value:8}]  {p.decision.value:10}  {p.title}")
+    if args.pending_only and not proposals:
+        print("  (no pending proposals)")
     valid, break_index = session.verify_audit()
     print(f"audit chain valid: {valid}" + ("" if valid else f" (broken at {break_index})"))
+
+
+def _cmd_list_sessions(args: argparse.Namespace) -> None:
+    entries = list_sessions(sessions_dir=args.sessions_dir)
+    if not entries:
+        print("(no sessions found)")
+        return
+    for e in entries:
+        if e["error"]:
+            print(f"  {e['id']}  ERROR: {e['error']}")
+        else:
+            label = e["label"] or "no label"
+            print(f"  {e['id']}  ({label})  {e['proposal_count']} proposal(s)  created {e['created_at']}")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -113,7 +132,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_show = sub.add_parser("show", help="show a session's proposals and audit state")
     p_show.add_argument("session_id")
+    p_show.add_argument(
+        "--pending-only", action="store_true", help="only list proposals still awaiting a decision"
+    )
     p_show.set_defaults(func=_cmd_show)
+
+    p_list_sessions = sub.add_parser("list-sessions", help="list known sessions in the sessions directory")
+    p_list_sessions.set_defaults(func=_cmd_list_sessions)
 
     return parser
 

@@ -32,6 +32,8 @@ Session files and their containing directory are hardened to owner-only permissi
 
 Session writes use write-to-temp-file-then-atomic-rename, which eliminates partial/truncated files if the process dies mid-write. It does not by itself guarantee durability across a power loss, which would additionally require an fsync of the temp file and its containing directory.
 
+`list_sessions()` (and the `list-sessions` CLI command) is a lightweight directory index only - it reads each file's top-level fields but does not verify the audit chain or run the same consistency checks `resume()` does. A session listed here is not thereby proven untampered; only `resume()` (or `show`, which calls it) actually verifies a session.
+
 ## This is not production software
 
 Pre-alpha, single-operator, local-only. No multi-user roles, no production auth model, no SaaS deployment path in v1. State is in-memory only and resets whenever the API process restarts.

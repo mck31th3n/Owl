@@ -17,6 +17,7 @@ from owl_core.live import (
     Session,
     SessionNotFound,
     UnsupportedSnapshotVersion,
+    list_sessions,
 )
 from owl_core.models import ActionType, Decision, RiskLevel
 from owl_core.service import BlockedActionCannotBeApproved, ProposalAlreadyDecided, ProposalNotFound
@@ -825,3 +826,97 @@ def test_session_file_is_written_with_owner_only_permissions(sessions_dir):
     live.save()
     mode = stat.S_IMODE(os.stat(live.path).st_mode)
     assert mode == 0o600
+
+
+# --- list_sessions() ---
+
+
+def test_list_sessions_on_missing_directory_returns_empty(sessions_dir):
+    assert list_sessions(sessions_dir=sessions_dir) == []
+
+
+def test_list_sessions_on_empty_directory_returns_empty(sessions_dir):
+    sessions_dir.mkdir(parents=True)
+    assert list_sessions(sessions_dir=sessions_dir) == []
+
+
+def test_list_sessions_lists_a_saved_session(sessions_dir):
+    live = LiveSession(session=Session(label="my label"), sessions_dir=sessions_dir)
+    live.save()
+    entries = list_sessions(sessions_dir=sessions_dir)
+    assert len(entries) == 1
+    assert entries[0]["id"] == live.session.id
+    assert entries[0]["label"] == "my label"
+    assert entries[0]["proposal_count"] == 0
+    assert entries[0]["error"] is None
+
+
+def test_list_sessions_reports_proposal_count(sessions_dir):
+    live = LiveSession(sessions_dir=sessions_dir)
+    live.create_proposal(ActionType.READ_FILE, "Read a file", "./x")
+    live.create_proposal(ActionType.WRITE_FILE, "Write a file", "./y")
+    entries = list_sessions(sessions_dir=sessions_dir)
+    assert entries[0]["proposal_count"] == 2
+
+
+def test_list_sessions_lists_multiple_sessions(sessions_dir):
+    a = LiveSession(sessions_dir=sessions_dir)
+    a.save()
+    b = LiveSession(sessions_dir=sessions_dir)
+    b.save()
+    entries = list_sessions(sessions_dir=sessions_dir)
+    ids = {e["id"] for e in entries}
+    assert ids == {a.session.id, b.session.id}
+
+
+def test_list_sessions_reports_a_malformed_file_as_an_error_entry_without_raising(sessions_dir):
+    live = LiveSession(sessions_dir=sessions_dir)
+    live.save()
+    live.path.write_text("not valid json")
+    entries = list_sessions(sessions_dir=sessions_dir)
+    assert len(entries) == 1
+    assert entries[0]["error"] is not None
+
+
+def test_list_sessions_one_malformed_file_does_not_hide_the_others(sessions_dir):
+    good = LiveSession(sessions_dir=sessions_dir)
+    good.save()
+    bad = LiveSession(sessions_dir=sessions_dir)
+    bad.save()
+    bad.path.write_text("not valid json")
+    entries = list_sessions(sessions_dir=sessions_dir)
+    by_id = {e["id"]: e for e in entries}
+    assert by_id[good.session.id]["error"] is None
+    assert by_id[bad.session.id]["error"] is not None
+
+
+def test_list_sessions_ignores_temp_files(sessions_dir):
+    live = LiveSession(sessions_dir=sessions_dir)
+    live.save()
+    # save() itself always cleans up its own tmp file via os.replace(), so
+    # simulate a leftover from an interrupted write to prove the glob
+    # pattern excludes it rather than merely never encountering one.
+    (sessions_dir / f"{live.session.id}.json.tmp").write_text("{}")
+    entries = list_sessions(sessions_dir=sessions_dir)
+    assert len(entries) == 1
+    assert entries[0]["id"] == live.session.id
+
+
+def test_list_sessions_skips_files_with_a_malformed_id_stem(sessions_dir):
+    live = LiveSession(sessions_dir=sessions_dir)
+    live.save()
+    (sessions_dir / "sess_not-a-valid-id.json").write_text("{}")
+    entries = list_sessions(sessions_dir=sessions_dir)
+    assert len(entries) == 1
+    assert entries[0]["id"] == live.session.id
+
+
+def test_list_sessions_reports_the_filename_id_not_a_mismatched_inner_id(sessions_dir):
+    live = LiveSession(sessions_dir=sessions_dir)
+    live.save()
+    _rewrite(live.path, lambda data: data["session"].__setitem__("id", "sess_" + "c" * 32))
+    entries = list_sessions(sessions_dir=sessions_dir)
+    assert len(entries) == 1
+    # The listed id must be the one show()/resume() can actually resolve -
+    # i.e. the filename's id, not whatever the file's own contents claim.
+    assert entries[0]["id"] == live.session.id

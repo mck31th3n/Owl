@@ -33,6 +33,26 @@ def test_shell_command_is_high_risk():
     assert level == RiskLevel.HIGH
 
 
+def test_deploy_is_high_risk():
+    level, _ = classify(ActionType.DEPLOY)
+    assert level == RiskLevel.HIGH
+
+
+def test_publish_is_high_risk():
+    level, _ = classify(ActionType.PUBLISH)
+    assert level == RiskLevel.HIGH
+
+
+def test_visibility_change_is_high_risk():
+    level, _ = classify(ActionType.VISIBILITY_CHANGE)
+    assert level == RiskLevel.HIGH
+
+
+def test_public_copy_change_is_medium_risk():
+    level, _ = classify(ActionType.PUBLIC_COPY_CHANGE)
+    assert level == RiskLevel.MEDIUM
+
+
 def test_every_action_type_has_a_classification():
     for action_type in ActionType:
         level, reason = classify(action_type)

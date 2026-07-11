@@ -67,7 +67,11 @@ python -m owl_core.live_cli propose <session_id> write_file "Write a report" "./
 python -m owl_core.live_cli decide <session_id> <proposal_id> approved --reviewer "you"
 python -m owl_core.live_cli record-result <session_id> <proposal_id> succeeded --summary "wrote it"
 python -m owl_core.live_cli show <session_id>
+python -m owl_core.live_cli show <session_id> --pending-only
+python -m owl_core.live_cli list-sessions
 ```
+
+`action_type` accepts: `read_file`, `write_file`, `delete`, `credential_access`, `external_send`, `shell_command`, `path_traversal`, `deploy`, `publish`, `visibility_change`, `public_copy_change` - the last four exist to distinguish externally-visible actions (deploying, publishing, changing what's public, changing repo/resource visibility) from the original, more generic categories, since those carry meaningfully different risk than an ordinary file write.
 
 See `docs/LIMITATIONS.md` for exactly what is and isn't tamper-evident in this mode.
 

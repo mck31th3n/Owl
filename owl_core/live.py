@@ -270,6 +270,60 @@ def _harden_permissions(dir_path: Path, file_path: Path | None = None) -> None:
         pass
 
 
+def list_sessions(sessions_dir: Path | str | None = None) -> list[dict]:
+    """Lightweight index of the session files in a directory - deliberately
+    does not verify the audit chain or fully reconstruct each session (see
+    resume() for that); it only reads enough of each file to list it. This
+    keeps listing fast and means one malformed session doesn't stop the
+    others from being listed - an entry that fails to read comes back with
+    an "error" field set instead of being silently skipped or raising.
+
+    Returns entries sorted by filename (a session's id embeds no ordering
+    information itself, so this is just a stable, deterministic order),
+    each a dict with: id, label, created_at, written_at, proposal_count,
+    error (None on success). Does not check snapshot_schema_version - a
+    snapshot from a future, structurally different format would still be
+    listed (with whatever fields it happens to share with the current
+    shape); only resume() enforces the version check."""
+    directory = Path(sessions_dir) if sessions_dir is not None else DEFAULT_SESSIONS_DIR
+    if not directory.exists():
+        return []
+    entries: list[dict] = []
+    for path in sorted(directory.glob("sess_*.json")):
+        session_id = path.stem
+        if not _SESSION_ID_RE.fullmatch(session_id):
+            continue
+        try:
+            data = json.loads(path.read_text())
+            session_data = data["session"]
+            # Report the filename-derived id, not the inner session.id -
+            # they're supposed to agree (resume() enforces that), but if a
+            # file was hand-edited so they don't, the id printed here must
+            # still be one `show`/`resume` can actually resolve.
+            entries.append(
+                {
+                    "id": session_id,
+                    "label": session_data.get("label"),
+                    "created_at": session_data["created_at"],
+                    "written_at": data.get("written_at"),
+                    "proposal_count": len(data.get("proposals", [])),
+                    "error": None,
+                }
+            )
+        except (OSError, json.JSONDecodeError, KeyError, TypeError, AttributeError) as exc:
+            entries.append(
+                {
+                    "id": session_id,
+                    "label": None,
+                    "created_at": None,
+                    "written_at": None,
+                    "proposal_count": None,
+                    "error": f"{exc.__class__.__name__}: {exc}",
+                }
+            )
+    return entries
+
+
 class LiveSession:
     """Owl Live-Use core capability, Phase A: create_proposal(), decide(),
     and record_result() - three distinct lifecycle moments, scoped to one

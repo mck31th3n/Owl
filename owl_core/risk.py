@@ -32,6 +32,22 @@ _RISK_TABLE: dict[ActionType, tuple[RiskLevel, str]] = {
         RiskLevel.BLOCKED,
         "Attempts to escape the approved workspace path. Blocked by policy.",
     ),
+    ActionType.DEPLOY: (
+        RiskLevel.HIGH,
+        "Deploys code or configuration to a live or production environment. Externally visible and may be difficult to fully reverse.",
+    ),
+    ActionType.PUBLISH: (
+        RiskLevel.HIGH,
+        "Publishes content to a public-facing surface. Externally visible once complete.",
+    ),
+    ActionType.VISIBILITY_CHANGE: (
+        RiskLevel.HIGH,
+        "Changes the visibility or access scope of a repository or resource. Broadens exposure and may be difficult to fully reverse once cached or indexed elsewhere.",
+    ),
+    ActionType.PUBLIC_COPY_CHANGE: (
+        RiskLevel.MEDIUM,
+        "Edits public-facing copy or claims. Reversible in the workspace, but warrants an accuracy/overclaim review before it is published.",
+    ),
 }
 
 

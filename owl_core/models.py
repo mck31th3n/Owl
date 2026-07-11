@@ -28,6 +28,10 @@ class ActionType(str, Enum):
     EXTERNAL_SEND = "external_send"
     SHELL_COMMAND = "shell_command"
     PATH_TRAVERSAL = "path_traversal"
+    DEPLOY = "deploy"
+    PUBLISH = "publish"
+    VISIBILITY_CHANGE = "visibility_change"
+    PUBLIC_COPY_CHANGE = "public_copy_change"
 
 
 def _now() -> str:
