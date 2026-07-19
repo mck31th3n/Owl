@@ -2,7 +2,7 @@
 
 ## Local-first by default
 
-The Owl runs locally. In this version, it makes no external network calls at all - it does not upload proposal data, repository content, or audit logs anywhere.
+Owl runs locally. In this version, it makes no external network calls at all - it does not upload proposal data, repository content, or audit logs anywhere.
 
 ## No cloud model required
 

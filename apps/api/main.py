@@ -24,7 +24,7 @@ from owl_core.service import (
 # same time, not left to surface as an unhandled 500.
 
 app = FastAPI(
-    title="The Owl API",
+    title="Owl API",
     version="0.1.0",
     description=(
         "Thin local API over the deterministic governance core. "

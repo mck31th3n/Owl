@@ -1,4 +1,4 @@
-# Case Study: The Owl
+# Case Study: Owl
 
 ## Problem
 
@@ -11,7 +11,7 @@ No external effect without a proposal, a human decision, and an audit trail.
 ## User Flow
 
 1. AI proposes an action.
-2. The Owl classifies risk.
+2. Owl classifies risk.
 3. A human reviews the proposal.
 4. The human approves, denies, or escalates.
 5. The decision is logged.

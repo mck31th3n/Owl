@@ -1,8 +1,8 @@
-# The Owl
+# Owl
 
 A local-first AI action governance dashboard.
 
-The Owl turns proposed AI actions into reviewable decisions before they affect files, messages, APIs, or external systems.
+Owl turns proposed AI actions into reviewable decisions before they affect files, messages, APIs, or external systems.
 
 ## Status
 

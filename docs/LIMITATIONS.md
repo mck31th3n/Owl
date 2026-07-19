@@ -2,11 +2,11 @@
 
 ## Self-scan posture is a design intent, not an enforced guarantee
 
-Self-scan-only is the intended product posture and default UI flow. Because this is open-source software, the project cannot technically prevent a forked or modified version from being pointed at repositories outside the user's ownership or permission. The Owl Review Cycle is designed and documented for local repositories the user owns or is authorized to inspect.
+Self-scan-only is the intended product posture and default UI flow. Because this is open-source software, the project cannot technically prevent a forked or modified version from being pointed at repositories outside the user's ownership or permission. Owl's review cycle is designed and documented for local repositories the user owns or is authorized to inspect.
 
 ## This is not a security scanner
 
-The Owl and its optional review feature may flag risky patterns, missing safeguards, or public-readiness concerns, but neither is a replacement for professional security testing or vulnerability scanning.
+Owl and its optional review feature may flag risky patterns, missing safeguards, or public-readiness concerns, but neither is a replacement for professional security testing or vulnerability scanning.
 
 ## Scope of the tamper-evident audit chain
 

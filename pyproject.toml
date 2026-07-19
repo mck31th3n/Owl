@@ -1,7 +1,7 @@
 [project]
 name = "owl-core"
 version = "0.1.0"
-description = "The Owl - local-first AI action governance core (proposal, risk, audit)"
+description = "Owl - local-first AI action governance core (proposal, risk, audit)"
 requires-python = ">=3.10"
 
 [build-system]

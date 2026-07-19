@@ -15,7 +15,7 @@ _DEMO_DECISIONS = {
 def main() -> None:
     core = GovernanceCore()
 
-    print("The Owl - deterministic core demo (no API key, no cloud model)\n")
+    print("Owl - deterministic core demo (no API key, no cloud model)\n")
     print("Seeded proposals:\n")
     for p in core.list_proposals():
         print(f"  {p.id}  [{p.risk_level.value:8}]  {p.title}")
