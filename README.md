@@ -1,8 +1,8 @@
 # Owl
 
-A local-first AI action governance dashboard.
+A local-first demonstration for reviewing proposed actions.
 
-Owl turns proposed AI actions into reviewable decisions before they affect files, messages, APIs, or external systems.
+A caller supplies an action and its `ActionType`. OWL classifies the risk, supports a review decision, and records the result in a hash-linked audit trail. OWL does not execute or intercept the proposed action.
 
 ## Status
 
@@ -10,7 +10,7 @@ Pre-alpha. Deterministic governance core, thin API, and a minimal dependency-fre
 
 ## Try It
 
-No API key, no cloud model, no external calls required.
+The core demo requires no API key, cloud model, or external service calls.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -32,6 +32,8 @@ pytest
 See `docs/DEMO_SCRIPT.md` for the full five-minute walkthrough.
 
 ## See It Work
+
+**30-second demo:** [See OWL review low-risk and high-risk proposals, record approve/deny decisions, and update the audit trail](docs/owl-demo.mp4). The examples are synthetic proposals; OWL does not execute them.
 
 ![Demo: seeding proposals, deciding each one, and the audit trail updating live](docs/screenshots/demo.gif)
 
@@ -77,7 +79,7 @@ See `docs/LIMITATIONS.md` for exactly what is and isn't tamper-evident in this m
 
 ## What This Is
 
-A proposal-first review layer: no AI-initiated action executes directly. Every state-changing action becomes a proposal, gets classified by risk, and requires a human decision before anything happens. Every decision is recorded in a tamper-evident audit trail.
+A proposal-first review layer. State-changing actions can be represented as proposals for OWL to classify and present for review. A reviewer makes a decision, which OWL records in a hash-linked audit trail. OWL itself does not execute or intercept those actions.
 
 ## What This Is Not
 
@@ -96,6 +98,7 @@ See `docs/LIMITATIONS.md` for the full non-goals list.
 - `docs/PRIVACY.md` - what stays local, what doesn't
 - `docs/LIMITATIONS.md` - explicit non-goals and known gaps
 - `docs/ROADMAP.md` - what's in v1 vs. deferred to v2
+- [PAIA_ASSESSMENT.md](PAIA_ASSESSMENT.md) - bounded assessment of the frozen source revision and evidence limits
 
 ## License
 
